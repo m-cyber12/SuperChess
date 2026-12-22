@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StrongChess Ultimate</title>
+<link rel="stylesheet" href="https://unpkg.com/chessboardjs@1.0.0/www/css/chessboard-1.0.0.min.css">
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#111f33;--line:#29415f;--muted:#9bb0c9;--green:#62e0af}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 0,#1d385b,var(--bg) 57%);color:#eff5ff;font-family:Tahoma,Arial,sans-serif}
+main{max-width:1260px;margin:auto;padding:25px 16px 55px}header{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:20px}
+h1{font-size:clamp(26px,4vw,40px);margin:0}.muted,.hint{color:var(--muted);font-size:13px;line-height:1.85}
+.tag{border:1px solid #28644f;background:#102e2a;color:#9cf4d0;border-radius:30px;padding:8px 13px}
+.layout{display:grid;grid-template-columns:minmax(280px,570px) minmax(280px,1fr);gap:18px;align-items:start}
+.panel{background:#111f33ef;border:1px solid var(--line);border-radius:17px;padding:17px;box-shadow:0 16px 40px #0004}
+#board{max-width:570px;width:100%;margin:auto}.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+button,input,select{font:inherit;color:#f3f7ff;background:#1a2e49;border:1px solid #3a5677;border-radius:9px;padding:10px 12px}
+button{cursor:pointer}button.primary{background:#117956;border-color:#1b9c70}button:disabled{opacity:.5;cursor:not-allowed}
+label{display:block;color:var(--muted);font-size:13px;margin:12px 0 6px}input,select{width:100%}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+.tabs{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:13px}.tabs button.active{background:#176b58;border-color:#3bd5a0}
+#status{color:var(--green);min-height:25px;margin:12px 0}#moves,#analysis,#pgnout,#arenaOut{background:#091523;border-radius:10px;padding:12px;min-height:65px;white-space:pre-wrap;direction:ltr;text-align:left;overflow-wrap:anywhere;line-height:1.85}
+.token{word-break:break-all;color:#9cf4d0;font-size:12px}section h3{margin-top:5px}.copy{font-size:12px;padding:6px 9px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}}
+</style></head>
+<body><main>
+<header>
+ <div><h1>♟ StrongChess Ultimate</h1><div class="muted">Full-strength Stockfish · Engine analysis · Bot Arena · PGN · Online play</div></div>
+ <span class="tag">ULTIMATE ENGINE MODE</span>
+</header>
+<div class="layout">
+<section class="panel">
+ <div id="board"></div><div id="status">آماده</div>
+ <div class="controls"><button class="primary" id="engineMove">حرکت Stockfish</button><button id="undo">برگشت</button><button id="reset">شروع مجدد</button><button id="flip">چرخش صفحه</button></div>
+ <div class="row"><div><label>زمان فکر کردن موتور (ثانیه)</label><select id="seconds"><option>1</option><option>3</option><option>5</option><option>10</option><option selected>{{default_seconds}}</option><option>60</option><option>120</option><option>300</option></select></div><div><label>تنظیم خودکار سرور</label><input value="{{threads}} Threads · {{hash_mb}} MB Hash" disabled></div></div>
+ <label>FEN</label><input id="fen" placeholder="FEN را وارد کن و Enter بزن">
+ <label>حرکت‌ها</label><div id="moves">—</div>
+ <p class="hint">حرکت‌های موتور با حداکثر Skill Level و بدون محدودیت مصنوعی قدرت انجام می‌شوند. مدت جست‌وجو و منابع واقعی سرور تعیین‌کننده‌اند.</p>
+</section>
+<aside class="panel">
+ <div class="tabs">
+  <button class="active" data-tab="analysis">تحلیل</button>
+  <button data-tab="arena">مسابقه ربات‌ها</button>
+  <button data-tab="online">بازی آنلاین</button>
+  <button data-tab="pgn">PGN</button>
+  <button data-tab="cloud">تحلیل عمیق</button>
+ </div>
+ <section id="tab-analysis">
+  <h3>تحلیل چندخطی</h3><div class="row">
+   <div><label>زمان تحلیل</label><select id="anSeconds"><option>2</option><option selected>10</option><option>30</option><option>60</option><option>120</option></select></div>
+   <div><label>تعداد خطوط</label><select id="multipv"><option>1</option><option selected>3</option><option>5</option></select></div>
+  </div>
+  <button class="primary" id="analyze">تحلیل موقعیت فعلی</button><div id="analysis" style="margin-top:12px">نتایج تحلیل نمایش داده می‌شود.</div>
+ </section>
+ <section id="tab-arena" hidden>
+  <h3>Bot Arena — مسابقه دو مدل</h3>
+  <p class="hint">برای ربات دیگر یک مسابقه بساز. توکن یک‌بار نمایش داده می‌شود؛ آن را فقط به برنامه ربات خودت بده. برنامه ربات با API وضعیت را می‌خواند و حرکت UCI می‌فرستد.</p>
+  <div class="row">
+   <div><label>رنگ ربات رقیب</label><select id="externalColor"><option value="black" selected>سیاه</option><option value="white">سفید</option></select></div>
+   <div><label>زمان فکر StrongChess برای هر حرکت</label><select id="arenaSeconds"><option>5</option><option>10</option><option selected>30</option><option>60</option><option>120</option><option>300</option></select></div>
+  </div>
+  <label>حداکثر نیم‌حرکت بازی</label><select id="maxPlies"><option value="200">۲۰۰</option><option value="300" selected>۳۰۰</option><option value="512">۵۱۲</option></select>
+  <button class="primary" id="createBattle">ساخت مسابقه ربات‌ها</button>
+  <div id="arenaOut" style="margin-top:12px">هنوز مسابقه‌ای ساخته نشده است.</div>
+  <p class="hint">API رقیب: GET /api/battles/{id} و POST /api/battles/{id}/move با هدر Authorization: Bearer TOKEN. نمونه اتصال در پوشه examples قرار دارد.</p>
+ </section>
+ <section id="tab-online" hidden>
+  <h3>بازی دونفره آنلاین</h3><p class="hint">کد یکسان را دو بازیکن وارد کنند. نفر اول سفید و نفر دوم سیاه خواهد بود.</p>
+  <label>نام نمایشی</label><input id="playerName" value="Player"><label>کد اتاق</label><input id="roomCode" placeholder="مثلاً CHESS42">
+  <button class="primary" id="join">ورود به اتاق</button><div id="onlineStatus" class="hint"></div>
+ </section>
+ <section id="tab-pgn" hidden>
+  <h3>آپلود فایل PGN</h3><p class="hint">فایل PGN تا سقف ۱ مگابایت.</p><input type="file" id="pgnFile" accept=".pgn,.txt">
+  <button class="primary" id="uploadPgn">خواندن PGN</button><div id="pgnout" style="margin-top:12px">خلاصه بازی اینجا می‌آید.</div><button id="loadFinal" hidden>بارگذاری موقعیت پایانی</button>
+ </section>
+ <section id="tab-cloud" hidden>
+  <h3>تحلیل عمیق سروری</h3><p class="hint">تحلیل در پس‌زمینه اجرا می‌شود و می‌تواند CPU را برای مدتی درگیر کند.</p>
+  <label>زمان تحلیل (ثانیه)</label><select id="cloudSeconds"><option value="30">۳۰</option><option value="120" selected>۱۲۰</option><option value="300">۳۰۰</option><option value="600">۶۰۰</option><option value="1800">۱۸۰۰</option></select>
+  <button class="primary" id="cloudStart">شروع تحلیل عمیق</button><div id="cloudResult" class="hint" style="margin-top:12px"></div>
+ </section>
+ <div class="stat"><span>CPU قابل استفاده</span><b>{{cpu_count}} هسته</b></div>
+ <div class="stat"><span>RAM شناسایی‌شده</span><b>{{memory_mb}} MB</b></div>
+ <div class="stat"><span>Threads موتور</span><b>{{threads}}</b></div>
+ <div class="stat"><span>Hash موتور</span><b>{{hash_mb}} MB</b></div>
+</aside>
+</div></main>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script src="https://unpkg.com/chessboardjs@1.0.0/www/js/chessboard-1.0.0.min.js"></script>
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script>
+const game=new Chess(),$=id=>document.getElementById(id);
+let busy=false,online=false,role='spectator',room='';
+const board=Chessboard('board',{position:'start',draggable:true,pieceTheme:'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png',
+ onDragStart:(s,p)=>{if(busy||game.game_over())return false;if(online&&((role==='white')!==(game.turn()==='w')))return false;if((game.turn()==='w'&&p[0]==='b')||(game.turn()==='b'&&p[0]==='w'))return false;},
+ onDrop:(s,t)=>{const m=game.move({from:s,to:t,promotion:'q'});if(!m)return 'snapback';if(online)socket.emit('room_move',{code:room,uci:m.from+m.to+(m.promotion||'')});update();},onSnapEnd:()=>board.position(game.fen())});
+function update(){board.position(game.fen());$('moves').textContent=game.history().length?game.history().map((m,i)=>(i%2===0?Math.floor(i/2)+1+'. ':'')+m).join(' '):'—';$('status').textContent=game.game_over()?'بازی تمام شد: '+game.result():(game.turn()==='w'?'نوبت سفید':'نوبت سیاه')+(game.in_check()?' · کیش':'');$('engineMove').disabled=busy||game.game_over()||online;}
+async function post(url,data,extraHeaders={}){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',...extraHeaders},body:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');return d;}
+$('engineMove').onclick=async()=>{if(busy)return;busy=true;update();$('status').textContent='Stockfish در حال جست‌وجو...';try{const d=await post('/api/move',{fen:game.fen(),seconds:+$('seconds').value});game.move({from:d.uci.slice(0,2),to:d.uci.slice(2,4),promotion:d.uci[4]||'q'});$('status').textContent=`${d.san} · depth ${d.depth??'—'} · nodes ${d.nodes??'—'}`;}catch(e){$('status').textContent=e.message;}finally{busy=false;update();}};
+$('undo').onclick=()=>{if(busy||online)return;game.undo();update();};$('reset').onclick=()=>{if(busy||online)return;game.reset();update();};$('flip').onclick=()=>board.flip();
+$('fen').onkeydown=e=>{if(e.key==='Enter'&&!busy){try{if(!game.load(e.target.value.trim()))throw Error();update();}catch(_){$('status').textContent='FEN نامعتبر';}}};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['analysis','arena','online','pgn','cloud'].forEach(t=>$('tab-'+t).hidden=t!==b.dataset.tab);});
+$('analyze').onclick=async()=>{$('analysis').textContent='در حال تحلیل...';try{const d=await post('/api/analyze',{fen:game.fen(),seconds:+$('anSeconds').value,multipv:+$('multipv').value});$('analysis').textContent=d.lines.map((x,i)=>`${i+1}) ${x.bestmove||'—'} | eval ${x.mate!==null?'#'+x.mate:(x.score_cp/100).toFixed(2)} | depth ${x.depth} | nodes ${x.nodes}\n${x.pv}`).join('\n\n');}catch(e){$('analysis').textContent=e.message;}};
+$('uploadPgn').onclick=async()=>{const f=$('pgnFile').files[0];if(!f){$('pgnout').textContent='ابتدا فایل را انتخاب کن.';return;}const fd=new FormData();fd.append('file',f);try{const r=await fetch('/api/pgn',{method:'POST',body:fd});const d=await r.json();if(!r.ok)throw Error(d.error);$('pgnout').textContent=`${d.headers.White||'?'} — ${d.headers.Black||'?'}\nنتیجه: ${d.headers.Result||'?'}\nتعداد نیم‌حرکت: ${d.moves.length}\n\n${d.moves.map((m,i)=>(i%2===0?Math.floor(i/2)+1+'. ':'')+m.san).join(' ')}`;$('loadFinal').hidden=false;$('loadFinal').onclick=()=>{if(game.load(d.final_fen))update();};}catch(e){$('pgnout').textContent=e.message;}};
+$('cloudStart').onclick=async()=>{try{$('cloudResult').textContent='در حال ثبت کار...';const d=await post('/api/cloud',{fen:game.fen(),seconds:+$('cloudSeconds').value,multipv:3});$('cloudResult').textContent='تحلیل در حال اجراست...';const poll=async()=>{const r=await fetch('/api/cloud/'+d.job_id);const x=await r.json();if(x.status==='running')setTimeout(poll,2500);else if(x.status==='done')$('cloudResult').textContent=x.result.map((a,i)=>`${i+1}. ${a.bestmove} · ${a.mate!==null?'mate '+a.mate:(a.score_cp/100).toFixed(2)} · depth ${a.depth}\n${a.pv}`).join('\n\n');else $('cloudResult').textContent=x.error||'خطا';};poll();}catch(e){$('cloudResult').textContent=e.message;}};
+$('createBattle').onclick=async()=>{const out=$('arenaOut');out.textContent='در حال ساخت مسابقه...';try{const d=await post('/api/battles',{external_color:$('externalColor').value,think_seconds:+$('arenaSeconds').value,max_plies:+$('maxPlies').value});window.currentBattle={id:d.battle_id,token:d.api_token};out.textContent=`Battle ID: ${d.battle_id}\nAPI Token (این توکن را نگه دار؛ فقط همین یک‌بار نمایش داده می‌شود):\n${d.api_token}\n\nFEN:\n${d.fen}\n\nربات رقیب باید نوبت خود را از GET /api/battles/${d.battle_id} بررسی کند و با POST /api/battles/${d.battle_id}/move حرکت UCI بفرستد.\n\nوضعیت: ${d.status} · نوبت: ${d.turn}\n\nنمونه کلاینت: examples/opponent_bot_template.py`;}catch(e){out.textContent='خطا: '+e.message;}};
+const socket=io();socket.on('room_state',d=>{role=d.role;room=d.code;online=true;game.load(d.fen);update();$('onlineStatus').textContent=`اتاق ${room} · نقش: ${role} · بازیکنان: ${d.players.join(' / ')}`;});socket.on('room_update',d=>{if(d.fen){game.load(d.fen);update();}if(d.notice)$('onlineStatus').textContent=d.notice;if(d.over)$('onlineStatus').textContent='بازی تمام شد: '+d.result;});socket.on('room_error',d=>$('onlineStatus').textContent=d.error);
+$('join').onclick=()=>{room=$('roomCode').value.trim().toUpperCase();if(room){$('onlineStatus').textContent='در حال اتصال...';socket.emit('room_join',{code:room,name:$('playerName').value});}};
+update();
+</script></body></html>
